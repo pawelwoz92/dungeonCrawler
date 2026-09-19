@@ -1,0 +1,17 @@
+#game {
+    display: grid;
+    grid-template-columns: repeat(20, 32px);
+    grid-template-rows: repeat(15, 32px);
+}
+.tile{
+    border: 2px solid red;
+}
+.player{
+    background-color: black;
+}
+.wall{
+    background-color: grey;
+}
+.exit{
+    background-color: gold;
+}
