@@ -9,6 +9,9 @@
 .player{
     background-color: black;
 }
+.enemy{
+    background-color: green;
+}
 .wall{
     background-color: grey;
 }

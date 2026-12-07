@@ -256,6 +256,11 @@ const isExitReachable = (map, startX, startY) => {
   return false;
 };
 
+function getEnemyAt(enemies, x, y) {
+  return enemies.find(enemy => {
+    return enemy.x === x && enemy.y === y
+    })};
+
 // OVERLAPPING CHECK
 function isOverlapping(map, startX, startY, roomWidth, roomHeight) {
   const minY = Math.max(0, startY - 1);
@@ -298,7 +303,12 @@ function render() {
       }
 
       if (player.x === x && player.y === y) tile.classList.add("player");
+      if(enemies.some(enemy => {
+        return enemy.x === x && enemy.y === y;
 
+      })){
+        tile.classList.add("enemy");
+      };
       game.appendChild(tile);
     }
   }
@@ -334,24 +344,40 @@ function updateHud() {
 
 //CONTROLS AND MOVEMENT
 
+
+
+function tryMovePlayer(dx, dy){
+  const newX = player.x + dx;
+  const newY = player.y + dy;
+
+  if(!isWalkable(map, newX, newY)) return;
+
+  const enemy = getEnemyAt(enemies, newX, newY);
+  if(enemy){
+    console.log(enemy);
+    return;
+  }
+
+    player.x = newX;
+    player.y = newY;
+    steps++;
+
+}
+
 document.addEventListener("keydown", function (event) {
   if (event.key === "r") resetGame();
   if (gameState !== "playing") return;
-  if (event.key === "w" && isWalkable(map, player.x, player.y - 1)) {
-    player.y--;
-    steps++;
+  if (event.key === "w") {
+   tryMovePlayer(0, -1);
   }
-  if (event.key === "s" && isWalkable(map, player.x, player.y + 1)) {
-    player.y++;
-    steps++;
+  if (event.key === "s") {
+    tryMovePlayer(0 , 1);
   }
-  if (event.key === "a" && isWalkable(map, player.x - 1, player.y)) {
-    player.x--;
-    steps++;
+  if (event.key === "a") {
+    tryMovePlayer(-1, 0);
   }
-  if (event.key === "d" && isWalkable(map, player.x + 1, player.y)) {
-    player.x++;
-    steps++;
+  if (event.key === "d") {
+    tryMovePlayer(1,0);
   }
   updateGame();
 });
@@ -379,15 +405,30 @@ const generateDungeon = (seed = Math.floor(Math.random() * 2 ** 32)) => {
 
 const { map, rooms, roomCentres, startX, startY, seed } = generateDungeon();
 
-function generateEncounter(random) {
+function generateEncounter(random, startId = 0) {
   const howManyMonsters = Math.floor(random() * 3) + 1;
   const monsters = [];
   for (let i = 0; i < howManyMonsters; i++) {
-    const monster = new Character(`${i}`, "goblinWarrior");
+    const monster = new Character(`${startId+i}`, "goblinWarrior");
     monsters.push(monster);
   }
   return monsters;
 }
+
+function generateDungeonEnemies(rooms, random) {
+  const enemies = [];
+  for(let i = 1; i < rooms.length - 1; i++){
+    const enemiesEncounter = generateEncounter(random, enemies.length);
+    placeEncounter(enemiesEncounter, rooms[i], random);
+    enemies.push(...enemiesEncounter);
+  }
+  return enemies;
+}
+
+
+const encounterRandom = createXoshiro(seed);
+const enemies = generateDungeonEnemies(rooms, encounterRandom);
+console.table(enemies);
 
 console.log("Dungeon seed:", seed);
 
@@ -435,7 +476,7 @@ function validateSeed(seed) {
   const isValid = Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32;
   if (!isValid) throw new Error("Seed must be an unsigned 32-bit integer");
 }
-console.log(testDungeonGenerator(1000));
+// console.log(testDungeonGenerator(1000));
 
 //DEBUG
 
@@ -493,73 +534,73 @@ console.log(testDungeonGenerator(1000));
 //   );
 // });
 
-const encounterRandom = createXoshiro(seed);
-const encounter = generateEncounter(encounterRandom);
+// const encounterRandom = createXoshiro(seed);
+// const encounter = generateEncounter(encounterRandom);
 
-// console.log(encounter);
+// // console.log(encounter);
 
-// placeEncounterWithFisherYates(encounter, rooms[1], encounterRandom);
+// // placeEncounterWithFisherYates(encounter, rooms[1], encounterRandom);
 
-// console.table(encounter);
+// // console.table(encounter);
 
-const testRoom = {
-  x: 2,
-  y: 2,
-  width: 10,
-  height: 10
-};
+// const testRoom = {
+//   x: 2,
+//   y: 2,
+//   width: 10,
+//   height: 10
+// };
 
-const testEncounter = [];
-for(let i = 0; i<100; i++){
-  const mob = new Character(`${i}`, "goblinWarrior");
-  testEncounter.push(mob);
-}
+// const testEncounter = [];
+// for(let i = 0; i<100; i++){
+//   const mob = new Character(`${i}`, "goblinWarrior");
+//   testEncounter.push(mob);
+// }
 
-try{
-placeEncounter(testEncounter, testRoom, encounterRandom);
-} catch(error){
-  console.log(error.message);
-}
-console.table(testEncounter);
+// try{
+// placeEncounter(testEncounter, testRoom, encounterRandom);
+// } catch(error){
+//   console.log(error.message);
+// }
+// console.table(testEncounter);
 
-const positionChanged = testEncounter.some(element => {
-  return element.x !== 0 || element.y !== 0;
-})
-console.log(positionChanged);
+// const positionChanged = testEncounter.some(element => {
+//   return element.x !== 0 || element.y !== 0;
+// })
+// console.log(positionChanged);
 
-function benchmarkPlacement(placementFunction, monsters, room, random, iterations){
-  const start = performance.now();
-  for(let i=0; i<iterations; i++)
-{  placementFunction(monsters, room, random);}
-  const end = performance.now();
- const duration = end - start;
- return duration;
-}
+// function benchmarkPlacement(placementFunction, monsters, room, random, iterations){
+//   const start = performance.now();
+//   for(let i=0; i<iterations; i++)
+// {  placementFunction(monsters, room, random);}
+//   const end = performance.now();
+//  const duration = end - start;
+//  return duration;
+// }
 
-const spliceDuration = benchmarkPlacement(
-  placeEncounterWithSplice,
-  testEncounter,
-  testRoom,
-  createXoshiro(12345),
-  100000
-);
+// const spliceDuration = benchmarkPlacement(
+//   placeEncounterWithSplice,
+//   testEncounter,
+//   testRoom,
+//   createXoshiro(12345),
+//   100000
+// );
 
-const fisherYatesDuration = benchmarkPlacement(
-  placeEncounter,
-  testEncounter,
-  testRoom,
-  createXoshiro(12345),
-  100000
-);
+// const fisherYatesDuration = benchmarkPlacement(
+//   placeEncounter,
+//   testEncounter,
+//   testRoom,
+//   createXoshiro(12345),
+//   100000
+// );
 
-const setDuration = benchmarkPlacement(
-  placeEncounterWithSet,
-  testEncounter,
-  testRoom,
-  createXoshiro(12345),
-  100000
-);
+// const setDuration = benchmarkPlacement(
+//   placeEncounterWithSet,
+//   testEncounter,
+//   testRoom,
+//   createXoshiro(12345),
+//   100000
+// );
 
-console.log(`${spliceDuration} - Splice`);
-console.log(`${fisherYatesDuration} - Fisher`);
-console.log(`${setDuration} - Set`);
+// console.log(`${spliceDuration} - Splice`);
+// console.log(`${fisherYatesDuration} - Fisher`);
+// console.log(`${setDuration} - Set`);
